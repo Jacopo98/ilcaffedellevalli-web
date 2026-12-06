@@ -61,7 +61,7 @@ export function EmployeeShifts({name,color,weekStart,shifts,requests}:{name:stri
       <div className="employee-hours-total"><small>Totale pianificato</small><strong>{hoursLabel(hoursSummary.totalMinutes)}</strong></div>
       <div className="employee-hours-breakdown"><span><small>Turni ordinari</small><strong>{hoursLabel(hoursSummary.baseMinutes)}</strong></span><span><small>Ore extra approvate</small><strong>{hoursLabel(hoursSummary.extraMinutes)}</strong></span>{hoursSummary.pendingExtraMinutes>0&&<span className="is-pending"><Sparkles/><small>Extra in approvazione</small><strong>+ {hoursLabel(hoursSummary.pendingExtraMinutes)}</strong></span>}</div>
     </section>
-    {extraOpen&&<RequestModal title="Aggiungi ore extra" pending={pending} minDate={today} onClose={()=>setExtraOpen(false)} onSubmit={data=>run(requestExtraHours,data,()=>setExtraOpen(false))}/>} 
+    {extraOpen&&<RequestModal title="Aggiungi ore extra" pending={pending} minDate={changeCutoff} onClose={()=>setExtraOpen(false)} onSubmit={data=>run(requestExtraHours,data,()=>setExtraOpen(false))}/>} 
     {editing&&<RequestModal title="Richiedi modifica turno" pending={pending} shift={editing} minDate={changeCutoff} onClose={()=>setEditing(null)} onSubmit={data=>{data.set("shift_id",String(editing.id));run(requestShiftChange,data,()=>setEditing(null))}}/>}
   </main>
 }

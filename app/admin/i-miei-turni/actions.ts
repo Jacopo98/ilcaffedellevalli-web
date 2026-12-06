@@ -19,8 +19,14 @@ export async function requestExtraHours(formData: FormData): Promise<ExtraReques
   if (!profile || profile.role !== "employee" || !profile.employeeId) return { ok: false, error: "Account non associato a un dipendente." };
   const parsed = schema.safeParse({ date: formData.get("shift_date"), start: formData.get("start_time"), end: formData.get("end_time"), notes: formData.get("notes") ?? "" });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Controlla i dati inseriti." };
-  const today = new Date().toISOString().slice(0, 10);
-  if (parsed.data.date < today) return { ok: false, error: "Puoi inserire ore extra soltanto per oggi o per una data futura." };
+  const cutoff = new Date();
+  const cutoffDay = cutoff.getUTCDate();
+  cutoff.setUTCHours(0, 0, 0, 0);
+  cutoff.setUTCDate(1);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - 2);
+  cutoff.setUTCDate(Math.min(cutoffDay, new Date(Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth() + 1, 0)).getUTCDate()));
+  const cutoffDate = cutoff.toISOString().slice(0, 10);
+  if (parsed.data.date < cutoffDate) return { ok: false, error: "Puoi richiedere ore extra fino a due mesi indietro." };
   const supabase = await createAuthClient();
   const { error } = await supabase.from("shift_change_requests").insert({ employee_id: profile.employeeId, request_type: "add_extra", proposed_date: parsed.data.date, proposed_start_time: parsed.data.start, proposed_end_time: parsed.data.end, notes: parsed.data.notes, status: "pending" });
   if (error) return { ok: false, error: "Impossibile inviare la richiesta. Esegui employee-shift-requests-migration.sql." };
