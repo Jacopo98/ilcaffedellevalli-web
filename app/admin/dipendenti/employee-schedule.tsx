@@ -60,7 +60,7 @@ function arrangeShifts(dayShifts: Shift[]) {
   return arranged;
 }
 
-export function EmployeeSchedule({ employees, shifts, shiftRequests, employeeAccounts, intermittentRecipients, weekStart, openFullscreen = false, initialTab = "calendar" }: { employees: Employee[]; shifts: Shift[]; shiftRequests:ShiftRequest[]; employeeAccounts:EmployeeAccount[]; intermittentRecipients:string[]; weekStart: string; openFullscreen?: boolean; initialTab?: "calendar" | "employees" }) {
+export function EmployeeSchedule({ readOnly=false, employees, shifts, shiftRequests, employeeAccounts, intermittentRecipients, weekStart, openFullscreen = false, initialTab = "calendar" }: { readOnly?:boolean; employees: Employee[]; shifts: Shift[]; shiftRequests:ShiftRequest[]; employeeAccounts:EmployeeAccount[]; intermittentRecipients:string[]; weekStart: string; openFullscreen?: boolean; initialTab?: "calendar" | "employees" }) {
   const router = useRouter();
   const [tab, setTab] = useState<"calendar" | "employees">(initialTab);
   const [draft, setDraft] = useState<ShiftDraft | null>(null);
@@ -229,7 +229,7 @@ export function EmployeeSchedule({ employees, shifts, shiftRequests, employeeAcc
   const sourceWeeks = Array.from({ length: 4 }, (_, index) => addDays(weekStart, index * -7));
 
   return (
-    <main ref={pageRef} className="admin-container staff-page" onChangeCapture={event=>{const target=event.target;if(draft&&!draft.id&&target instanceof HTMLSelectElement&&target.name==="employee_id"){const employeeId=Number(target.value);const employee=employeeMap.get(employeeId);if(employee)setDraft(current=>current?{...current,employeeId,entryType:current.entryType==="work"||current.entryType==="extra"?(employee.contract_type==="on_call"?"extra":"work"):current.entryType}:current)}}}>
+    <main ref={pageRef} className={`admin-container staff-page${readOnly?" consultant-read-only":""}`} onChangeCapture={event=>{const target=event.target;if(draft&&!draft.id&&target instanceof HTMLSelectElement&&target.name==="employee_id"){const employeeId=Number(target.value);const employee=employeeMap.get(employeeId);if(employee)setDraft(current=>current?{...current,employeeId,entryType:current.entryType==="work"||current.entryType==="extra"?(employee.contract_type==="on_call"?"extra":"work"):current.entryType}:current)}}}>
       <div className="staff-topbar"><Link className="admin-inline-link" href="/admin"><ArrowLeft size={15} /> Dashboard</Link><div className="staff-tabs"><button className={tab === "calendar" ? "active" : ""} onClick={() => setTab("calendar")}><Clock3 size={16} /> Turni</button><button className={tab === "employees" ? "active" : ""} onClick={() => setTab("employees")}><Users size={16} /> Dipendenti</button></div></div>
       <header className="staff-heading"><div><p className="admin-kicker">Organizzazione</p><h1>Dipendenti e turni</h1><p>Programma la settimana, controlla le ore e condividi il calendario.</p></div><div className="staff-heading-actions">{tab === "employees" && <><button className="admin-action admin-action-secondary employee-account-settings" aria-label="Gestisci associazioni account" title="Associa account dipendenti" onClick={() => setAccountSettingsOpen(true)}><Settings size={17}/></button><button className="admin-action admin-action-primary admin-action-create" onClick={() => setEmployeeEditor("new")}><Plus size={16} /> Nuovo dipendente</button></>}</div></header>
       {error && <div className="staff-alert"><span>{error}</span><button onClick={() => setError("")}><X size={16} /></button></div>}

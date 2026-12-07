@@ -23,7 +23,7 @@ type Notice = {
 
 const displayDate = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString("it-IT");
 
-export function NotificationCenter({ notifications, setupReady, email, emailEnabled, emailPreferenceReady }: { notifications: Notice[]; setupReady: boolean; email: string; emailEnabled: boolean; emailPreferenceReady: boolean }) {
+export function NotificationCenter({ readOnly=false, notifications, setupReady, email, emailEnabled, emailPreferenceReady }: { readOnly?:boolean; notifications: Notice[]; setupReady: boolean; email: string; emailEnabled: boolean; emailPreferenceReady: boolean }) {
   const [editor, setEditor] = useState(false);
   const [view, setView] = useState<"active" | "archive">("active");
   const [pending, startTransition] = useTransition();
@@ -67,10 +67,10 @@ export function NotificationCenter({ notifications, setupReady, email, emailEnab
     });
   }
 
-  return <main className="admin-container notifications-page">
+  return <main className={`admin-container notifications-page${readOnly?" consultant-read-only":""}`}>
     <div className="staff-topbar">
       <Link className="admin-inline-link" href="/admin"><ArrowLeft size={15}/> Dashboard</Link>
-      <button className="admin-action admin-action-primary admin-action-create" onClick={() => setEditor(true)}><Plus size={15}/> Nuovo promemoria</button>
+      {!readOnly&&<button className="admin-action admin-action-primary admin-action-create" onClick={() => setEditor(true)}><Plus size={15}/> Nuovo promemoria</button>}
     </div>
     <header className="staff-heading">
       <div><p className="admin-kicker">Centro amministrativo</p><h1>Notifiche e note</h1><p>Scadenze imminenti, promemoria personali e annotazioni interne.</p></div>
@@ -78,7 +78,7 @@ export function NotificationCenter({ notifications, setupReady, email, emailEnab
     </header>
     <section className="notification-email-preference">
       <div><strong>Promemoria via email</strong><p>Ricevi su {email} sia le scadenze dei pagamenti sia i tuoi promemoria personali.</p></div>
-      <div className="notification-email-tools"><button className="notification-email-test" type="button" disabled={pending || !emailEnabled} onClick={testEmail}>{pendingAction === "email-test" ? <LoaderCircle className="notification-action-spinner" size={14}/> : <Send size={14}/>} {pendingAction === "email-test" ? "Invio…" : "Invia email di prova"}</button><label className="notification-email-toggle"><span>{emailEnabled ? "Attive" : "Disattivate"}</span><input type="checkbox" checked={emailEnabled} disabled={pending || !emailPreferenceReady} onChange={(event) => { const data = new FormData(); data.set("enabled", String(event.target.checked)); run(updateEmailPreference, data, undefined, "email-preference"); }}/><i/></label></div>
+      {!readOnly&&<div className="notification-email-tools"><button className="notification-email-test" type="button" disabled={pending || !emailEnabled} onClick={testEmail}>{pendingAction === "email-test" ? <LoaderCircle className="notification-action-spinner" size={14}/> : <Send size={14}/>} {pendingAction === "email-test" ? "Invio…" : "Invia email di prova"}</button><label className="notification-email-toggle"><span>{emailEnabled ? "Attive" : "Disattivate"}</span><input type="checkbox" checked={emailEnabled} disabled={pending || !emailPreferenceReady} onChange={(event) => { const data = new FormData(); data.set("enabled", String(event.target.checked)); run(updateEmailPreference, data, undefined, "email-preference"); }}/><i/></label></div>}
     </section>
     {!emailPreferenceReady && <div className="staff-alert">Esegui notification-email-preferences-migration.sql per attivare le preferenze email.</div>}
     {!setupReady && <div className="staff-alert">Esegui personal-reminders-migration.sql su Supabase.</div>}
@@ -104,7 +104,7 @@ export function NotificationCenter({ notifications, setupReady, email, emailEnab
             {notice.message && <p>{notice.message}</p>}
             {notice.kind === "note" && notice.remind_on && <div className="notification-reminder-meta"><span><Clock3 size={13}/> Avviso dal {displayDate(notice.remind_on)}</span>{notice.email_reminder && <span><Mail size={13}/> Email richiesta</span>}</div>}
           </div>
-          <div className="notification-card-actions">{scheduled && <span className="notification-scheduled-badge">Programmato</span>}<button disabled={archivePending} title={view === "archive" ? "Riattiva notifica" : "Chiudi e archivia"} aria-label={view === "archive" ? "Riattiva notifica" : "Chiudi e archivia"} onClick={toggleArchive}>{archivePending ? <LoaderCircle className="notification-action-spinner"/> : view === "archive" ? <ArchiveRestore/> : <Check/>}</button></div>
+          <div className="notification-card-actions">{scheduled && <span className="notification-scheduled-badge">Programmato</span>}{!readOnly&&<button disabled={archivePending} title={view === "archive" ? "Riattiva notifica" : "Chiudi e archivia"} aria-label={view === "archive" ? "Riattiva notifica" : "Chiudi e archivia"} onClick={toggleArchive}>{archivePending ? <LoaderCircle className="notification-action-spinner"/> : view === "archive" ? <ArchiveRestore/> : <Check/>}</button>}</div>
           </article>
         </NotificationRow>;
       })}

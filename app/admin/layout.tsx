@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const profile = await getCurrentProfile();
   if (!profile) redirect("/area-riservata");
   let unreadNotifications = 0;
-  if (profile.role === "admin") {
+  if (profile.role !== "employee") {
     const supabase = await createAuthClient();
     const today = new Date().toISOString().slice(0, 10);
     const { count } = await supabase.from("admin_notifications").select("id", { count: "exact", head: true }).eq("is_read", false).is("archived_at", null).or(`remind_on.is.null,remind_on.lte.${today}`);
@@ -31,10 +31,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminIdleLogout />
       <Suspense fallback={null}><AdminNavigationFeedback /></Suspense>
       <header className="admin-header">
-        <Link className="admin-brand" href={profile.role === "admin" ? "/admin" : "/admin/i-miei-turni"}><Image src="/Logo_black_trasparent.png" alt="Il Caffè delle Valli" width={2843} height={820} /><span><LayoutDashboard size={14} /> {profile.role === "admin" ? "Dashboard" : "I miei turni"}</span></Link>
+        <Link className="admin-brand" href={profile.role === "employee" ? "/admin/i-miei-turni" : "/admin"}><Image src="/Logo_black_trasparent.png" alt="Il Caffè delle Valli" width={2843} height={820} /><span><LayoutDashboard size={14} /> {profile.role === "employee" ? "I miei turni" : "Dashboard"}</span></Link>
         <div className="flex items-center gap-4">
-          {profile.role === "admin" && <Link className="admin-notification-link" href="/admin/notifiche" aria-label={`${unreadNotifications} notifiche da leggere`}><Bell size={19} />{unreadNotifications > 0 && <span>{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}</Link>}
-          <Link className="admin-profile-link" href="/admin/profilo" aria-label="Profilo e sicurezza"><UserRound size={17} /><span className="hidden text-right sm:block"><strong>{profile.displayName || profile.email}</strong><small>{profile.role}</small></span></Link>
+          {profile.role !== "employee" && <Link className="admin-notification-link" href="/admin/notifiche" aria-label={`${unreadNotifications} notifiche da leggere`}><Bell size={19} />{unreadNotifications > 0 && <span>{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}</Link>}
+          <Link className="admin-profile-link" href="/admin/profilo" aria-label="Profilo e sicurezza"><UserRound size={17} /><span className="hidden text-right sm:block"><strong>{profile.displayName || profile.email}</strong><small>{profile.role === "consultant" ? "Consulente" : profile.role === "employee" ? "Dipendente" : "Admin"}</small></span></Link>
           <form action={logout}><button className="admin-logout" type="submit" aria-label="Esci"><LogOut size={17} /><span className="hidden sm:inline">Esci</span></button></form>
         </div>
       </header>

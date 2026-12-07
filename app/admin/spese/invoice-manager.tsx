@@ -87,7 +87,7 @@ const paymentStatusLabel = (status: SupplierInvoice["payment_status"]) => status
 const paymentStatusRank: Record<SupplierInvoice["payment_status"], number> = { unpaid: 0, automatic: 1, paid: 2 };
 const invoiceNote = (invoice: SupplierInvoice) => [invoice.paid_date ? `Pagata il ${date(invoice.paid_date)}` : null, invoice.notes].filter(Boolean).join(" · ");
 
-export function InvoiceManager({ invoices, onBack }: { invoices: SupplierInvoice[]; onBack: () => void }) {
+export function InvoiceManager({ invoices, onBack, readOnly=false }: { invoices: SupplierInvoice[]; onBack: () => void; readOnly?:boolean }) {
   const [upload, setUpload] = useState(false);
   const [manualEntry, setManualEntry] = useState(false);
   const [selected, setSelected] = useState<SupplierInvoice | null>(null);
@@ -169,10 +169,10 @@ export function InvoiceManager({ invoices, onBack }: { invoices: SupplierInvoice
         <h2>Archivio fatture</h2>
         <p>Ogni documento entra nelle spese nel mese della sua data di emissione.</p>
       </div>
-      <div className="invoice-toolbar-actions">
+      {!readOnly&&<div className="invoice-toolbar-actions">
         <button className="admin-action admin-action-secondary invoice-manual-action" onClick={() => setManualEntry(true)}><FilePenLine size={17} /><span>Inserisci manualmente</span></button>
         <button className="admin-action admin-action-primary admin-action-create" onClick={() => setUpload(true)}><FileUp size={17} /> Importa XML</button>
-      </div>
+      </div>}
     </section>
 
     {(error || message) && <div className={`staff-alert ${message ? "invoice-success" : ""}`}>
@@ -258,7 +258,7 @@ export function InvoiceManager({ invoices, onBack }: { invoices: SupplierInvoice
 
     {manualEntry && <ManualInvoiceModal pending={pending} onClose={() => setManualEntry(false)} onSave={(data) => run(createManualSupplierInvoice, data, () => setManualEntry(false))} />}
 
-    {selected && <InvoiceDetail invoice={selected} pending={pending} onClose={() => setSelected(null)} onSave={(data) => run(updateSupplierInvoice, data, () => setSelected(null))} />}
+    {selected && <InvoiceDetail invoice={selected} readOnly={readOnly} pending={pending} onClose={() => setSelected(null)} onSave={(data) => run(updateSupplierInvoice, data, () => setSelected(null))} />}
   </>;
 }
 
@@ -296,7 +296,7 @@ function ManualInvoiceModal({ pending, onClose, onSave }: { pending: boolean; on
   </div>;
 }
 
-function InvoiceDetail({ invoice, pending, onClose, onSave }: { invoice: SupplierInvoice; pending: boolean; onClose: () => void; onSave: (data: FormData) => void }) {
+function InvoiceDetail({ invoice, readOnly=false, pending, onClose, onSave }: { invoice: SupplierInvoice; readOnly?:boolean; pending: boolean; onClose: () => void; onSave: (data: FormData) => void }) {
   return <div className="admin-modal-backdrop invoice-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="admin-modal invoice-document">
       <button className="modal-close" aria-label="Chiudi fattura" onClick={onClose}><X /></button>
@@ -330,13 +330,13 @@ function InvoiceDetail({ invoice, pending, onClose, onSave }: { invoice: Supplie
         </article>)}</div> : <p className="invoice-payment-empty">L’XML importato non contiene dettagli di pagamento. Reimporta il file dopo aver eseguito la nuova migrazione.</p>}
       </section>
       <section className="invoice-totals"><span>Imponibile <strong>{euro(invoice.taxable_cents)}</strong></span><span>IVA <strong>{euro(invoice.vat_cents)}</strong></span><span>Totale documento <strong>{euro(invoice.total_cents)}</strong></span></section>
-      <form className="invoice-payment" onSubmit={(event) => { event.preventDefault(); onSave(new FormData(event.currentTarget)); }}>
+      {readOnly?<section className="invoice-payment invoice-payment-readonly"><div><small>Scadenza pagamento</small><strong>{invoice.due_date?date(invoice.due_date):"Non indicata"}</strong></div><div><small>Stato</small><strong>{paymentStatusLabel(invoice.payment_status)}</strong></div><div className="invoice-notes-field"><small>Note</small><p>{invoice.notes||"Nessuna nota"}</p></div></section>:<form className="invoice-payment" onSubmit={(event) => { event.preventDefault(); onSave(new FormData(event.currentTarget)); }}>
         <input type="hidden" name="id" value={invoice.id} />
         <label className="admin-field"><span>Scadenza pagamento</span><input name="due_date" type="date" defaultValue={invoice.due_date ?? ""} /></label>
         <label className="admin-field"><span>Stato</span><select name="payment_status" defaultValue={invoice.payment_status}><option value="unpaid">Non pagata</option><option value="automatic">Pagamento automatico</option><option value="paid">Pagata</option></select></label>
         <label className="admin-field invoice-notes-field"><span>Note</span><textarea name="notes" rows={3} defaultValue={invoice.notes ?? ""} placeholder="Aggiungi una nota interna"/><small>{invoice.paid_date ? `Catalogata come pagata il ${date(invoice.paid_date)}` : "La data di pagamento verrà aggiunta automaticamente quando imposti Pagata."}</small></label>
         <button className="admin-action admin-action-primary invoice-save-status" disabled={pending}><Check size={17} strokeWidth={3} /><span>{pending ? "Salvataggio…" : "Salva stato"}</span></button>
-      </form>
+      </form>}
     </section>
   </div>;
 }

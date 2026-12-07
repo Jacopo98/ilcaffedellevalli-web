@@ -16,6 +16,29 @@ body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(
 ::selection { background: var(--orange); color: white; }
 a, button { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease; }
 button { cursor: pointer; }
+
+/* Interfaccia gestionale in sola lettura per il ruolo consulente. */
+.consultant-read-only .staff-heading-actions,
+.consultant-read-only .schedule-actions,
+.consultant-read-only .calendar-day>header>button,
+.consultant-read-only .extra-approval-panel button,
+.consultant-read-only .calendar-request-strip,
+.consultant-read-only .payroll-export>a,
+.consultant-read-only .shift-rebalance-tool button,
+.consultant-read-only .employee-account-settings,
+.consultant-read-only .employee-table-actions,
+.consultant-read-only .expense-new-button,
+.consultant-read-only .expenses-local-toolbar>.admin-action,
+.consultant-read-only .fixed-cost-toolbar button,
+.consultant-read-only .quick-entry-actions,
+.consultant-read-only .expense-row-actions,
+.consultant-read-only .revenue-row-actions,
+.consultant-read-only .category-row-actions,
+.consultant-read-only .expense-table-wrap button{display:none!important}
+.consultant-read-only .shift-card{cursor:default}
+.consultant-read-only .expense-table-wrap tr{cursor:default}
+.consultant-read-only .capital-list button,.consultant-read-only .revenue-list button{pointer-events:none}
+.consultant-read-only .admin-action-create,.consultant-read-only .employee-edit,.consultant-read-only .fixed-plan-actions,.consultant-read-only .notification-card-actions button,.consultant-read-only .notification-email-tools,.consultant-read-only .notification-swipe-read,.consultant-read-only .notification-swipe-archive,.consultant-read-only .invoice-toolbar-actions,.consultant-read-only .invoice-save-status,.consultant-read-only .monthly-closures article header button,.consultant-read-only .expense-categories .categories-intro>button,.consultant-read-only .revenue-heading-actions .admin-action-create{display:none!important}.consultant-read-only .shift-card,.consultant-read-only .compact-ledger>button,.consultant-read-only .notification-swipe{pointer-events:none}.consultant-read-only .expense-table-wrap td:last-child,.consultant-read-only .expense-table-wrap th:last-child{display:none}.consultant-employee-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:0}.consultant-employee-details>div{border:1px solid rgba(28,28,26,.08);border-radius:.7rem;padding:.7rem;background:#fff}.consultant-employee-details dt{color:rgba(28,28,26,.48);font-size:.52rem}.consultant-employee-details dd{margin:.2rem 0 0;font-size:.65rem;font-weight:700}
 .site-container { width: min(100% - 2rem, 1320px); margin-inline: auto; }
 .font-display { font-family: var(--font-mina), sans-serif; }
 

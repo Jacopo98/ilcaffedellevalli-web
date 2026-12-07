@@ -30,7 +30,7 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
     .eq("id", data.user.id)
     .single();
 
-  if (!profile || !["admin", "employee"].includes(profile.role)) {
+  if (!profile || !["admin", "employee", "consultant"].includes(profile.role)) {
     await supabase.auth.signOut();
     return { error: "Profilo non abilitato all’area riservata." };
   }

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminOrConsultant } from "@/lib/auth";
 import { driveOAuthConfig, saveDriveConnection } from "@/lib/google-drive";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const response = NextResponse.redirect(new URL("/admin/archivio", request.url));
   try {
-    const { profile } = await requireAdmin();
+    const { profile } = await requireAdminOrConsultant();
     const stateCookie = request.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith("drive_oauth_state="))?.slice("drive_oauth_state=".length);
     if (!url.searchParams.get("state") || url.searchParams.get("state") !== stateCookie) throw new Error("Verifica OAuth non valida");
     const code = url.searchParams.get("code");

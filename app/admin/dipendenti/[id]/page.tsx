@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ArrowLeft, BriefcaseBusiness, CircleUserRound, FolderLock, Landmark, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminOrConsultant } from "@/lib/auth";
 import { getDriveConnectionSummary, isDriveConfigured } from "@/lib/google-drive";
 import { EmployeeProfileForm, type EmployeeProfile } from "./profile-form";
 import { EmployeeDocuments } from "./employee-documents";
 
 export default async function EmployeeProfilePage({ params }: { params: Promise<{ id: string }> }) {
   let context;
-  try { context = await requireAdmin(); } catch { redirect("/admin"); }
+  try { context = await requireAdminOrConsultant(); } catch { redirect("/admin"); }
   const employeeId = Number((await params).id);
   if (!Number.isInteger(employeeId) || employeeId <= 0) notFound();
   const { data, error } = await context.supabase.from("employees").select("id,first_name,last_name,phone,email,tax_code,iban,birth_date,residence_address,emergency_contact_name,emergency_contact_phone,role_title,hire_date,contract_level,contract_type,intermittent_communication_code,ral_cents,contract_start,contract_end,weekly_contract_hours,notes,color,is_active,drive_folder_id").eq("id", employeeId).single();
@@ -36,10 +36,10 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
     </section>
 
     <div className="employee-profile-layout">
-      <EmployeeProfileForm employee={employee}/>
-      <aside className="employee-profile-aside"><section><FolderLock/><div><p className="admin-kicker">Documenti</p><h2>Cartella personale</h2><p>Contratti, comunicazioni e documentazione del dipendente restano archiviati nella relativa cartella Google Drive.</p></div></section><section><ShieldCheck/><div><h3>Accesso protetto</h3><p>La cartella è disponibile soltanto agli amministratori autorizzati sia nel gestionale sia su Google Drive.</p></div></section></aside>
+      <EmployeeProfileForm employee={employee} readOnly={context.readOnly}/>
+      <aside className="employee-profile-aside"><section><FolderLock/><div><p className="admin-kicker">Documenti</p><h2>Cartella personale</h2><p>Contratti, comunicazioni e documentazione del dipendente restano archiviati nella relativa cartella Google Drive.</p></div></section><section><ShieldCheck/><div><h3>Accesso protetto</h3><p>La cartella è disponibile agli amministratori e ai consulenti autorizzati nel gestionale; Google applica anche i propri permessi di condivisione.</p></div></section></aside>
     </div>
 
-    <EmployeeDocuments employeeId={employee.id} folderId={employee.drive_folder_id} googleEmail={connection?.google_email??null} driveConfigured={driveConfigured}/>
+    <EmployeeDocuments employeeId={employee.id} folderId={employee.drive_folder_id} googleEmail={connection?.google_email??null} driveConfigured={driveConfigured} readOnly={context.readOnly}/>
   </main>;
 }

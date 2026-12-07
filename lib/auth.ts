@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAuthClient } from "@/lib/supabase/auth-server";
 
-export type AppRole = "admin" | "employee";
+export type AppRole = "admin" | "employee" | "consultant";
 
 export type CurrentProfile = {
   id: string;
@@ -39,4 +39,10 @@ export async function requireAdmin() {
   const profile = await getCurrentProfile();
   if (!profile || profile.role !== "admin") throw new Error("Operazione non autorizzata");
   return { profile, supabase: await createAuthClient() };
+}
+
+export async function requireAdminOrConsultant() {
+  const profile = await getCurrentProfile();
+  if (!profile || (profile.role !== "admin" && profile.role !== "consultant")) throw new Error("Operazione non autorizzata");
+  return { profile, supabase: await createAuthClient(), readOnly: profile.role === "consultant" };
 }

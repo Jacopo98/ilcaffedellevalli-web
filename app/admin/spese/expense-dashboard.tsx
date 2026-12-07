@@ -69,7 +69,7 @@ function makeServiceTrend(start: string, end: string, mode: PeriodMode, revenues
   return bins;
 }
 
-export function ExpenseDashboard({ categories, expenses, plans, planMonths, revenues, employeeContracts, closures, invoices, invoicesReady, contributions, contributionsReady, historyReady, financeReady, openDailyClosing = false }: { categories: Category[]; expenses: Expense[]; plans: Plan[]; planMonths: PlanMonth[]; revenues: Revenue[]; employeeContracts:EmployeeContract[]; closures:Closure[]; invoices:SupplierInvoice[]; invoicesReady:boolean; contributions:Contribution[]; contributionsReady:boolean; historyReady:boolean; financeReady: boolean; openDailyClosing?: boolean }) {
+export function ExpenseDashboard({ readOnly=false, categories, expenses, plans, planMonths, revenues, employeeContracts, closures, invoices, invoicesReady, contributions, contributionsReady, historyReady, financeReady, openDailyClosing = false }: { readOnly?:boolean; categories: Category[]; expenses: Expense[]; plans: Plan[]; planMonths: PlanMonth[]; revenues: Revenue[]; employeeContracts:EmployeeContract[]; closures:Closure[]; invoices:SupplierInvoice[]; invoicesReady:boolean; contributions:Contribution[]; contributionsReady:boolean; historyReady:boolean; financeReady: boolean; openDailyClosing?: boolean }) {
   const [tab, setTab] = useState<FinanceSection | "expenses">(openDailyClosing ? "revenues" : "overview");
   const [sectionMenuOpen, setSectionMenuOpen] = useState(false);
   const [month, setMonth] = useState(currentMonth());
@@ -197,7 +197,7 @@ export function ExpenseDashboard({ categories, expenses, plans, planMonths, reve
   const viewControl=<label><span>Vista</span><select value={periodMode} onChange={(event)=>setPeriodMode(event.target.value as PeriodMode)}><option value="day">Giornaliera</option><option value="week">Settimanale</option><option value="month">Mensile</option><option value="quarter">Trimestrale</option><option value="year">Annuale</option>{tab==="overview"&&<><option value="ytd">Da inizio anno corrente</option><option value="activity">Da inizio attività</option></>}</select></label>;
   const periodControl=<label><span>Periodo</span>{periodMode==="ytd"||periodMode==="activity"?<span className="period-static-label">{periodMode==="ytd"?"Fino a oggi":"Dal 1 maggio 2025"}</span>:<PeriodPicker mode={periodMode} value={selectedPeriodValue} onChange={updateSelectedPeriod}/>}</label>;
 
-  return <main className={`admin-container expenses-page ${styles.expensesPage}`}>
+  return <main className={`admin-container expenses-page ${styles.expensesPage}${readOnly?" consultant-read-only":""}`}>
     <div className="expenses-topbar">
       <Link className="admin-inline-link" href="/admin"><ArrowLeft size={15} /> Dashboard</Link>
       <nav className="expense-tabs" aria-label="Sezioni della gestione economica">
@@ -245,7 +245,7 @@ export function ExpenseDashboard({ categories, expenses, plans, planMonths, reve
       </section>
     </>}
 
-    {tab === "invoices" && (invoicesReady ? <InvoiceManager invoices={invoices} onBack={() => selectSection("daily")}/> : <div className="staff-alert"><span>Esegui le migrazioni delle fatture, inclusa <strong>supplier-invoice-notes-labels-migration.sql</strong>, nel SQL Editor di Supabase per attivare l’archivio completo.</span></div>)}
+    {tab === "invoices" && (invoicesReady ? <InvoiceManager invoices={invoices} readOnly={readOnly} onBack={() => selectSection("daily")}/> : <div className="staff-alert"><span>Esegui le migrazioni delle fatture, inclusa <strong>supplier-invoice-notes-labels-migration.sql</strong>, nel SQL Editor di Supabase per attivare l’archivio completo.</span></div>)}
     {tab === "daily" && <>
       <section className="expense-spending-summary">
         <div className="expense-spending-total"><span>Totale spese · {range.label}</span><strong>{euro(totalOutgoings)}</strong><small>{dailyExpenseRows.length} movimenti nel periodo</small></div>

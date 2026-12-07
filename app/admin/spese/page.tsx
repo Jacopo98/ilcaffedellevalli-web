@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminOrConsultant } from "@/lib/auth";
 import { ExpenseDashboard } from "./expense-dashboard";
 import type { SupplierInvoice } from "./invoice-manager";
 
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<{ closing?: string }> }) {
   let context;
-  try { context = await requireAdmin(); } catch { redirect("/admin"); }
+  try { context = await requireAdminOrConsultant(); } catch { redirect("/admin"); }
   const [categoriesResult, expensesResult, plansResult, planMonthsResult, revenuesResult, employeeContractsResult, closuresResult, invoicesResult, contributionsResult] = await Promise.all([
     context.supabase.from("expense_categories").select("id, name, cost_type, color, monthly_budget_cents, is_active").order("cost_type").order("name"),
     context.supabase.from("expenses").select("id, category_id, description, supplier, invoice_number, is_invoice, is_startup_cost, expense_date, due_date, paid_date, amount_net_cents, vat_cents, total_cents, payment_status, payment_method, recurrence, is_estimate, notes").order("expense_date", { ascending: false }),
@@ -24,5 +24,5 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const visiblePlanIds = new Set(plans.map((plan) => plan.id));
   const planMonths = (planMonthsResult.data ?? []).filter((row) => visiblePlanIds.has(row.plan_id));
   const { closing } = await searchParams;
-  return <ExpenseDashboard categories={categoriesResult.data ?? []} expenses={expensesResult.data ?? []} plans={plans} planMonths={planMonths} revenues={revenuesResult.data ?? []} employeeContracts={employeeContractsResult.data ?? []} closures={closuresResult.data ?? []} invoices={(invoicesResult.data??[]) as SupplierInvoice[]} invoicesReady={!invoicesResult.error} contributions={contributionsResult.data ?? []} contributionsReady={!contributionsResult.error} historyReady={!closuresResult.error && !plansResult.error} financeReady={financeReady} openDailyClosing={closing === "1"} />;
+  return <ExpenseDashboard readOnly={context.readOnly} categories={categoriesResult.data ?? []} expenses={expensesResult.data ?? []} plans={plans} planMonths={planMonths} revenues={revenuesResult.data ?? []} employeeContracts={employeeContractsResult.data ?? []} closures={closuresResult.data ?? []} invoices={(invoicesResult.data??[]) as SupplierInvoice[]} invoicesReady={!invoicesResult.error} contributions={contributionsResult.data ?? []} contributionsReady={!contributionsResult.error} historyReady={!closuresResult.error && !plansResult.error} financeReady={financeReady} openDailyClosing={closing === "1"} />;
 }

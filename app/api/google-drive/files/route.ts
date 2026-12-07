@@ -1,11 +1,11 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireAdminOrConsultant } from "@/lib/auth";
 import { assertInsideDriveFolder, assertInsideDriveRoot, driveRequest, driveRootFolderId, FOLDER_MIME } from "@/lib/google-drive";
 
 const jsonError = (error: unknown, status = 400) => Response.json({ error: error instanceof Error ? error.message : "Operazione non riuscita" }, { status });
 
 export async function GET(request: Request) {
   try {
-    const { profile } = await requireAdmin();
+    const { profile } = await requireAdminOrConsultant();
     const url = new URL(request.url);
     const search = url.searchParams.get("search")?.trim();
     const folderId = url.searchParams.get("folder") || driveRootFolderId();

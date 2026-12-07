@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminOrConsultant } from "@/lib/auth";
 import { driveOAuthConfig } from "@/lib/google-drive";
 
 export async function GET(request: Request) {
   try {
-    const { profile } = await requireAdmin();
+    const { profile } = await requireAdminOrConsultant();
     const origin = new URL(request.url).origin;
     const config = driveOAuthConfig(origin);
     const state = randomBytes(32).toString("base64url");

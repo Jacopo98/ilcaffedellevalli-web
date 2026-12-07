@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminOrConsultant } from "@/lib/auth";
 
 function validMonth(value: string | null) { return value && /^20\d{2}-(0[1-9]|1[0-2])$/.test(value) ? value : new Date().toISOString().slice(0, 7); }
 function ids(value: string | null) { return [...new Set((value ?? "").split(",").map(Number).filter((id) => Number.isInteger(id) && id > 0))]; }
@@ -8,7 +8,7 @@ function csv(value: unknown) { return `"${String(value ?? "").replaceAll('"', '"
 
 export async function GET(request: NextRequest) {
   try {
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireAdminOrConsultant();
     const month = validMonth(request.nextUrl.searchParams.get("month"));
     const includeExtra = request.nextUrl.searchParams.get("include_extra") === "1";
     const selected = ids(request.nextUrl.searchParams.get("employees"));

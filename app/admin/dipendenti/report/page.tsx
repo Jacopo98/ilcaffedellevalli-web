@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminOrConsultant } from "@/lib/auth";
 import { ReportActions } from "./report-actions";
 
 type Employee = { id: number; first_name: string; last_name: string; weekly_contract_hours: number | null; role_title: string };
@@ -18,7 +18,7 @@ function dateLabel(value: string) { return new Intl.DateTimeFormat("it-IT", { we
 
 export default async function PayrollReportPage({ searchParams }: { searchParams: Promise<{ month?: string; employees?: string; include_extra?: string }> }) {
   let context;
-  try { context = await requireAdmin(); } catch { redirect("/admin"); }
+  try { context = await requireAdminOrConsultant(); } catch { redirect("/admin"); }
   const query = await searchParams;
   const month = validMonth(query.month);
   const includeExtra = query.include_extra === "1";
