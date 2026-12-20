@@ -1342,6 +1342,68 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield}input[type=num
   }
 }
 
+/* Desktop gestionale: gerarchia più compatta, mantenendo larghezze e flussi attuali. */
+@media (min-width: 1024px) {
+  .admin-container { width: min(100% - 2rem, 1200px); }
+  .admin-dashboard-main, .staff-page, .expenses-page, .staff-cost-page, .notifications-page, .menu-admin-page { padding-block: 1.75rem 3rem; }
+  .admin-welcome { border-radius: 1.15rem; padding: 1.35rem 1.75rem; box-shadow: 0 .65rem 1.8rem rgba(28,28,26,.09); }
+  .admin-welcome h1 { font-size: clamp(2rem, 3vw, 2.8rem); }
+  .admin-welcome-mark { flex-basis: 7rem; height: 7rem; }
+  .admin-welcome-mark span { font-size: 1.2rem; }
+  .admin-section-heading { margin-block: 1.5rem .8rem; }
+  .admin-section-heading h2 { font-size: 1.7rem; }
+
+  .profile-page-heading { margin-top: 1.5rem; }
+  .profile-page-heading h1, .staff-heading h1, .staff-heading:has(.staff-heading-actions) h1, .expenses-heading h1, .drive-archive-heading h1 {
+    font-size: clamp(2.15rem, 3vw, 3rem); line-height: 1.04; letter-spacing: -.04em;
+  }
+  .staff-heading, .expenses-heading { margin-top: 1.5rem; }
+  .staff-heading > div > p:last-child, .expenses-heading > div:first-child > p:last-child, .profile-page-heading > p:last-child { margin-top: .55rem; font-size: .76rem; }
+  .drive-archive-heading { margin-top: 1.25rem; }
+
+  .expense-kpis { margin-top: 1.5rem; gap: .7rem; }
+  .expense-kpi, .expense-panel { border-radius: 1rem; box-shadow: 0 .35rem 1.2rem rgba(28,28,26,.035); }
+  .expense-kpi { padding: .95rem; }
+  .expense-panel { padding: 1.2rem; }
+  .expense-chart-grid { gap: .8rem; }
+  .expense-panel-title h2, .categories-intro h2 { font-size: 1.35rem; }
+  .admin-dashboard-card, .drive-setup-card, .menu-category-panel, .notification-list article, .monthly-closures > article { border-radius: .95rem; box-shadow: 0 .35rem 1.2rem rgba(28,28,26,.035); }
+  .drive-setup-card { margin-top: 1.25rem; padding: 1.2rem; }
+  .drive-browser { margin-top: 1rem; }
+  .notification-list { margin-top: 1.25rem; }
+  .menu-category-list { gap: .85rem; margin-top: 1.25rem; }
+  .invoice-table th, .ledger-table th { background: #f7f5f1; color: rgba(28,28,26,.55); font-size: .58rem; letter-spacing: .055em; }
+  .invoice-table tbody tr, .ledger-table tbody tr { transition: background-color 140ms ease; }
+  .invoice-table tbody tr:hover, .ledger-table tbody tr:hover { background: #fffaf5; }
+}
+
+.invoice-table .invoice-type-cell select {
+  appearance: none;
+  width: auto;
+  min-width: 9.5rem;
+  border: 1px solid #d9e0eb;
+  border-radius: 999px;
+  padding: .48rem 1.75rem .48rem .7rem;
+  background-color: #f1f5fb;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23566b87' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right .65rem center;
+  background-repeat: no-repeat;
+  color: #34445b;
+  font-size: .54rem;
+  font-weight: 900;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.invoice-table .invoice-type-cell select:disabled { opacity: 1; cursor: default; }
+.invoice-table .invoice-type-cell select:focus-visible { outline: 2px solid rgba(61,106,177,.35); outline-offset: 2px; }
+.invoice-table .invoice-payment-type-bank_transfer select { border-color: #cddcf2; background-color: #f0f5ff; color: #315d9a; }
+.invoice-table .invoice-payment-type-credit_card select { border-color: #dfd3f0; background-color: #f7f1ff; color: #704b9d; }
+.invoice-table .invoice-payment-type-cash select { border-color: #f0dfb8; background-color: #fff8e9; color: #89620d; }
+.invoice-table .invoice-payment-type-riba select { border-color: #f0d3bd; background-color: #fff3e9; color: #a14d16; }
+.invoice-table .invoice-payment-type-direct_debit select { border-color: #cde5d8; background-color: #eff8f2; color: #32734d; }
+.invoice-table .invoice-payment-type-empty select { border-color: #dedbd5; background-color: #f7f6f3; color: #77736c; }
+
 /* Replica su canvas l'impaginazione usata da Stampa / PDF. */
 .staff-page.schedule-capture-mode{width:1120px!important;max-width:none!important;padding:0!important;background:#fff!important}
 .schedule-capture-mode .staff-topbar,.schedule-capture-mode .staff-heading,.schedule-capture-mode .extra-approval-panel,.schedule-capture-mode .calendar-request-strip,.schedule-capture-mode .schedule-actions,.schedule-capture-mode .share-filter,.schedule-capture-mode .payroll-export,.schedule-capture-mode .admin-modal-backdrop{display:none!important}

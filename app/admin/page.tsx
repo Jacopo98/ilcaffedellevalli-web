@@ -11,7 +11,7 @@ export default async function AdminPage() {
   return (
     <main className="admin-container admin-dashboard-main">
       <section className="admin-welcome">
-        <div><p className="admin-kicker">Dashboard · {profile?.role}</p><h1>Buon lavoro, <span>{profile?.displayName || "amministratore"}.</span></h1><p>Gestisci da un unico posto le informazioni operative del Caffè delle Valli.</p></div>
+        <div><p className="admin-kicker">Dashboard · {profile?.role}</p><h1>Buon lavoro, <span>{profile?.displayName || "amministratore"}.</span></h1></div>
       </section>
       {isAdmin && <div className="admin-quick-actions" aria-label="Accessi rapidi">
         <Link href="/admin/dipendenti?focus=1" className="admin-quick-action"><span className="admin-quick-icon"><CalendarDays size={24} /></span><span><small>Accesso rapido</small><strong>Pianificazione turni</strong><em>Apri il calendario ampliato</em></span><ArrowRight className="admin-quick-arrow" size={20} /></Link>

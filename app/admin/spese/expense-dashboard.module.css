@@ -237,3 +237,31 @@
   .expensesPage :global(.comparison-value) { font-size: .42rem; }
   .expensesPage :global(.comparison-bars) { gap: .15rem; padding-inline: .08rem; }
 }
+
+@media (min-width: 760px) {
+  .expensesPage :global(.monthly-overview-row) { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 1fr); align-items: stretch; gap: 1rem; margin-top: 1rem; }
+  .expensesPage :global(.monthly-overview-row .cashflow-comparison) { min-width: 0; margin-top: 0; }
+  .expensesPage :global(.monthly-overview-row .comparison-trend.single) { grid-template-columns: minmax(0, 1fr) !important; justify-content: stretch; }
+  .expensesPage :global(.monthly-period-insight) { display: flex; min-width: 0; flex-direction: column; }
+  .expensesPage :global(.monthly-period-insight > .expense-panel-title > svg) { flex: 0 0 auto; color: var(--orange); }
+  .expensesPage :global(.monthly-period-insight-metrics) { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; margin-top: 1rem; }
+  .expensesPage :global(.monthly-period-insight-metrics > div) { display: grid; align-content: center; gap: .3rem; min-width: 0; border-radius: .75rem; padding: .8rem; background: #f7f5f1; }
+  .expensesPage :global(.monthly-period-insight-metrics span),
+  .expensesPage :global(.monthly-top-expenses > span) { color: rgb(28 28 26 / 48%); font-size: .53rem; font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
+  .expensesPage :global(.monthly-period-insight-metrics strong) { overflow: hidden; font-family: var(--font-mina),sans-serif; font-size: clamp(.85rem, 1.3vw, 1.15rem); text-overflow: ellipsis; white-space: nowrap; }
+  .expensesPage :global(.monthly-top-expenses) { min-height: 0; margin-top: auto; border-top: 1px solid rgb(28 28 26 / 8%); padding-top: .8rem; }
+  .expensesPage :global(.monthly-top-expenses ol) { display: grid; gap: .3rem; margin: .55rem 0 0; padding: 0; list-style: none; }
+  .expensesPage :global(.monthly-top-expenses li) { display: grid; grid-template-columns: 1.35rem minmax(0,1fr) auto; align-items: center; gap: .5rem; min-width: 0; border-radius: .55rem; padding: .38rem .45rem; background: #f8f6f2; }
+  .expensesPage :global(.monthly-top-expenses li > i) { display: grid; width: 1.2rem; height: 1.2rem; place-items: center; border-radius: 50%; background: #eee9df; color: rgb(28 28 26 / 58%); font-size: .5rem; font-style: normal; font-weight: 900; }
+  .expensesPage :global(.monthly-top-expenses li:first-child > i) { background: #fff0e5; color: var(--orange); }
+  .expensesPage :global(.monthly-top-expenses li > span) { display: grid; min-width: 0; gap: .08rem; }
+  .expensesPage :global(.monthly-top-expenses li strong) { overflow: hidden; font-size: .56rem; text-overflow: ellipsis; white-space: nowrap; }
+  .expensesPage :global(.monthly-top-expenses li small) { overflow: hidden; color: rgb(28 28 26 / 45%); font-size: .45rem; text-overflow: ellipsis; white-space: nowrap; }
+  .expensesPage :global(.monthly-top-expenses li b) { color: var(--orange); font-size: .57rem; white-space: nowrap; }
+  .expensesPage :global(.monthly-top-expenses > p) { margin-top: .55rem; color: rgb(28 28 26 / 45%); font-size: .58rem; }
+}
+
+@media (max-width: 759px) {
+  .expensesPage :global(.monthly-overview-row) { display: block; }
+  .expensesPage :global(.monthly-period-insight) { display: none; }
+}

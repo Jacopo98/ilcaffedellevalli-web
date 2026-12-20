@@ -16,6 +16,11 @@ const numberValue = (value: unknown) => { const parsed = Number(text(value).repl
 const cents = (value: unknown) => Math.round(numberValue(value) * 100);
 const CREDIT_NOTE_TYPES = new Set(["TD04", "TD08"]);
 const AUTOMATIC_PAYMENT_METHODS = new Set(["MP12", "MP19", "MP20", "MP21"]);
+const inferredInvoicePaymentType = (methods: Array<string | null>) => {
+  if (methods.includes("MP12")) return "riba" as const;
+  if (methods.some((method) => method === "MP19" || method === "MP20" || method === "MP21")) return "direct_debit" as const;
+  return null;
+};
 const dateValue = (value: unknown) => { const parsed = text(value); return /^\d{4}-\d{2}-\d{2}$/.test(parsed) ? parsed : null; };
 const partyName = (party: XmlNode) => { const registry = obj(obj(party.DatiAnagrafici).Anagrafica); return text(registry.Denominazione) || [text(registry.Nome), text(registry.Cognome)].filter(Boolean).join(" "); };
 const address = (party: XmlNode) => { const site = obj(party.Sede); return [text(site.Indirizzo), text(site.NumeroCivico), text(site.CAP), text(site.Comune), text(site.Provincia), text(site.Nazione)].filter(Boolean).join(", "); };
@@ -124,9 +129,10 @@ export async function importSupplierInvoices(formData: FormData): Promise<Invoic
       const hash = createHash("sha256").update(xmlText).update(String(bodyIndex)).digest("hex");
       const dueDates = payments.map((row) => row.due_date).filter((value): value is string => Boolean(value)).sort();
       const primaryMethod = payments.find((row) => row.method_code)?.method_code ?? null;
+      const importedPaymentType = inferredInvoicePaymentType(payments.map((row) => row.method_code));
       const automaticPayment = payments.length > 0 && payments.every((row) => row.method_code !== null && AUTOMATIC_PAYMENT_METHODS.has(row.method_code));
       const importedStatus = automaticPayment ? "automatic" : "unpaid";
-      const { data: existing } = await supabase.from("supplier_invoices").select("id,due_date,expense_id,payment_status").or(`source_hash.eq.${hash},and(supplier_vat_number.eq.${supplierVatNumber},invoice_number.eq.${invoiceNumber},issue_date.eq.${issueDate})`).maybeSingle();
+      const { data: existing } = await supabase.from("supplier_invoices").select("id,due_date,expense_id,payment_status,payment_type").or(`source_hash.eq.${hash},and(supplier_vat_number.eq.${supplierVatNumber},invoice_number.eq.${invoiceNumber},issue_date.eq.${issueDate})`).maybeSingle();
 
       if (existing) {
         const { error: deleteError } = await supabase.from("supplier_invoice_payments").delete().eq("invoice_id", existing.id);
@@ -140,7 +146,7 @@ export async function importSupplierInvoices(formData: FormData): Promise<Invoic
           }
         }
         const dueDate = existing.due_date ?? dueDates.at(-1) ?? null;
-        await supabase.from("supplier_invoices").update({ payment_method: primaryMethod, due_date: dueDate, payment_status: existing.payment_status === "paid" ? "paid" : importedStatus }).eq("id", existing.id);
+        await supabase.from("supplier_invoices").update({ payment_method: primaryMethod, payment_type: existing.payment_type ?? importedPaymentType, due_date: dueDate, payment_status: existing.payment_status === "paid" ? "paid" : importedStatus }).eq("id", existing.id);
         if (existing.expense_id) {
           const { error: expenseUpdateError } = await supabase.from("expenses").update({
             due_date: dueDate,
@@ -162,7 +168,7 @@ export async function importSupplierInvoices(formData: FormData): Promise<Invoic
         supplier_tax_code: text(obj(supplier.DatiAnagrafici).CodiceFiscale) || null, supplier_address: address(supplier) || null, customer_name: partyName(customer),
         customer_vat_number: text(customerVat.IdCodice) || null, customer_tax_code: text(obj(customer.DatiAnagrafici).CodiceFiscale) || null, customer_address: address(customer) || null,
         description: array(general.Causale as string | string[] | undefined).map(text).filter(Boolean).join(" · ") || null,
-        taxable_cents: taxable, vat_cents: vat, total_cents: total, due_date: dueDates.at(-1) || null, payment_status: importedStatus, payment_method: primaryMethod,
+        taxable_cents: taxable, vat_cents: vat, total_cents: total, due_date: dueDates.at(-1) || null, payment_status: importedStatus, payment_method: primaryMethod, payment_type: importedPaymentType,
       }).select("id").single();
       if (invoiceError || !invoice) return { ok: false, error: `${file.name}: impossibile salvare la fattura.` };
 
