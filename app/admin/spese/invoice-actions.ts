@@ -300,3 +300,24 @@ export async function updateSupplierInvoice(formData: FormData): Promise<Invoice
   revalidatePath("/admin/spese");
   return { ok: true };
 }
+
+export async function updateSupplierInvoiceTracking(formData: FormData): Promise<InvoiceActionResult> {
+  const parsed = z.object({
+    id: z.coerce.number().int().positive(),
+    payment_type: z.union([z.literal(""), z.enum(["bank_transfer", "credit_card", "cash", "riba", "direct_debit"])]).transform((value) => value || null),
+    is_attention: z.enum(["true", "false"]).transform((value) => value === "true"),
+  }).safeParse({
+    id: formData.get("id"),
+    payment_type: formData.get("payment_type") ?? "",
+    is_attention: formData.get("is_attention"),
+  });
+  if (!parsed.success) return { ok: false, error: "Tipo pagamento o stato attenzione non valido." };
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from("supplier_invoices").update({
+    payment_type: parsed.data.payment_type,
+    is_attention: parsed.data.is_attention,
+  }).eq("id", parsed.data.id);
+  if (error) return { ok: false, error: "Impossibile aggiornare la classificazione della fattura." };
+  revalidatePath("/admin/spese");
+  return { ok: true };
+}

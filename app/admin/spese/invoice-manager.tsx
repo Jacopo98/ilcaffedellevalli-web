@@ -2,8 +2,8 @@
 
 import { beginAdminOperation, endAdminOperation } from "@/lib/admin-operation-feedback";
 import { useMemo, useState, useTransition } from "react";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, FilePenLine, FileUp, ListFilter, ReceiptText, Search, X } from "lucide-react";
-import { createManualSupplierInvoice, importSupplierInvoices, updateSupplierInvoice } from "./invoice-actions";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, FilePenLine, FileUp, ListFilter, ReceiptText, Search, Star, X } from "lucide-react";
+import { createManualSupplierInvoice, importSupplierInvoices, updateSupplierInvoice, updateSupplierInvoiceTracking } from "./invoice-actions";
 
 export type SupplierInvoice = {
   id: number;
@@ -29,6 +29,8 @@ export type SupplierInvoice = {
   payment_status: "unpaid" | "automatic" | "paid";
   paid_date: string | null;
   payment_method: string | null;
+  payment_type: "bank_transfer" | "credit_card" | "cash" | "riba" | "direct_debit" | null;
+  is_attention: boolean;
   notes: string | null;
   supplier_invoice_lines: {
     id: number;
@@ -81,6 +83,8 @@ const euro = (cents: number) => (cents / 100).toLocaleString("it-IT", { style: "
 const date = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString("it-IT");
 const monthLabel = (value: string) => new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}-01T12:00:00Z`));
 const PAYMENT_METHODS: Record<string, string> = { MP01: "Contanti", MP02: "Assegno", MP03: "Assegno circolare", MP04: "Contanti presso tesoreria", MP05: "Bonifico", MP06: "Vaglia cambiario", MP07: "Bollettino bancario", MP08: "Carta di pagamento", MP09: "RID", MP10: "RID utenze", MP11: "RID veloce", MP12: "RIBA", MP13: "MAV", MP14: "Quietanza erario", MP15: "Giroconto", MP16: "Domiciliazione bancaria", MP17: "Domiciliazione postale", MP18: "Bollettino postale", MP19: "SEPA Direct Debit", MP20: "SEPA Direct Debit CORE", MP21: "SEPA Direct Debit B2B", MP22: "Trattenuta su somme riscosse", MP23: "PagoPA" };
+const INVOICE_PAYMENT_TYPES = { bank_transfer: "BONIFICO", credit_card: "CARTA DI CREDITO", cash: "CONTANTI", riba: "RIBA", direct_debit: "ADDEBITO DIRETTO" } as const;
+type InvoicePaymentType = keyof typeof INVOICE_PAYMENT_TYPES;
 const paymentMethodLabel = (code: string | null) => code ? PAYMENT_METHODS[code] ?? code : "Non indicata";
 const paymentTermsLabel = (code: string | null) => code === "TP01" ? "Pagamento a rate" : code === "TP02" ? "Pagamento completo" : code === "TP03" ? "Anticipo" : code ?? "Condizione non indicata";
 const paymentStatusLabel = (status: SupplierInvoice["payment_status"]) => status === "paid" ? "Pagata" : status === "automatic" ? "Pagamento automatico" : "Non pagata";
@@ -96,6 +100,7 @@ export function InvoiceManager({ invoices, onBack, readOnly=false }: { invoices:
   const [sort, setSort] = useState<"date_desc" | "date_asc" | "unpaid_first" | "paid_first">("date_desc");
   const [unpaidOnly, setUnpaidOnly] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("all");
+  const [paymentTypeFilter, setPaymentTypeFilter] = useState<InvoicePaymentType | "all" | "">("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [message, setMessage] = useState("");
@@ -112,6 +117,8 @@ export function InvoiceManager({ invoices, onBack, readOnly=false }: { invoices:
       if (unpaidOnly && invoice.payment_status !== "unpaid") return false;
       const invoiceMethods = invoice.supplier_invoice_payments.map((payment) => payment.method_code).filter(Boolean);
       if (paymentMethod !== "all" && !invoiceMethods.includes(paymentMethod) && invoice.payment_method !== paymentMethod) return false;
+      if (paymentTypeFilter === "" && invoice.payment_type !== null) return false;
+      if (paymentTypeFilter !== "all" && paymentTypeFilter !== "" && invoice.payment_type !== paymentTypeFilter) return false;
       if (!query) return true;
       const supplierMatch = invoice.supplier_name.toLocaleLowerCase("it-IT").includes(query);
       const exactAmountMatch = Number.isFinite(amount) && [invoice.taxable_cents, invoice.total_cents]
@@ -127,7 +134,7 @@ export function InvoiceManager({ invoices, onBack, readOnly=false }: { invoices:
       if (sort === "paid_first") return paymentStatusRank[b.payment_status] - paymentStatusRank[a.payment_status] || b.issue_date.localeCompare(a.issue_date);
       return b.issue_date.localeCompare(a.issue_date) || b.id - a.id;
     });
-  }, [invoices, month, search, sort, unpaidOnly, paymentMethod]);
+  }, [invoices, month, search, sort, unpaidOnly, paymentMethod, paymentTypeFilter]);
 
   const availablePaymentMethods = useMemo(() => [...new Set(invoices.flatMap((invoice) => [invoice.payment_method, ...invoice.supplier_invoice_payments.map((payment) => payment.method_code)]).filter((value): value is string => Boolean(value)))].sort((a, b) => paymentMethodLabel(a).localeCompare(paymentMethodLabel(b), "it")), [invoices]);
   const availableMonths = useMemo(() => [...new Set(invoices.map((invoice) => invoice.issue_date.slice(0, 7)))].sort((a, b) => b.localeCompare(a)), [invoices]);
@@ -208,6 +215,14 @@ export function InvoiceManager({ invoices, onBack, readOnly=false }: { invoices:
           {availablePaymentMethods.map((method) => <option value={method} key={method}>{paymentMethodLabel(method)}</option>)}
         </select>
       </label>
+      <label>
+        <span>Tipo pagamento</span>
+        <select value={paymentTypeFilter} onChange={(event) => { setPaymentTypeFilter(event.target.value as InvoicePaymentType | "all" | ""); setPage(1); }}>
+          <option value="all">Tutti i tipi</option>
+          {Object.entries(INVOICE_PAYMENT_TYPES).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          <option value="">Non specificato</option>
+        </select>
+      </label>
       <button type="button" className={`invoice-unpaid-filter${unpaidOnly ? " active" : ""}`} aria-pressed={unpaidOnly} onClick={() => { setUnpaidOnly((value) => !value); setPage(1); }}>
         <ListFilter size={16}/>
         <span><small>Filtro rapido</small><strong>{unpaidOnly ? "Solo non pagate" : "Mostra non pagate"}</strong></span>
@@ -223,8 +238,8 @@ export function InvoiceManager({ invoices, onBack, readOnly=false }: { invoices:
       </div>
       <div className="expense-table-wrap">
         <table className="invoice-table">
-          <thead><tr><th>Data emissione</th><th>Fornitore</th><th>Numero</th><th>Imponibile</th><th>Totale</th><th>Pagamento</th><th>Scadenza</th><th>Stato</th><th>Note</th></tr></thead>
-          <tbody>{paginatedInvoices.map((invoice) => <tr key={invoice.id} onClick={() => setSelected(invoice)}>
+          <thead><tr><th>Data emissione</th><th>Fornitore</th><th>Numero</th><th>Imponibile</th><th>Totale</th><th>Pagamento previsto</th><th>Scadenza</th><th>Stato</th><th>Tipo pagamento</th><th>Note</th><th>Attenzione</th></tr></thead>
+          <tbody>{paginatedInvoices.map((invoice) => <tr key={invoice.id} className={invoice.is_attention ? "invoice-attention-row" : undefined} onClick={() => setSelected(invoice)}>
             <td>{date(invoice.issue_date)}</td>
             <td><strong>{invoice.supplier_name}</strong><small>P.IVA {invoice.supplier_vat_country}{invoice.supplier_vat_number}</small></td>
             <td>{invoice.invoice_number}</td>
@@ -233,7 +248,9 @@ export function InvoiceManager({ invoices, onBack, readOnly=false }: { invoices:
             <td>{paymentMethodLabel(invoice.supplier_invoice_payments.find((payment) => payment.method_code)?.method_code ?? invoice.payment_method)}</td>
             <td>{invoice.due_date ? date(invoice.due_date) : "Da inserire"}</td>
             <td><span className={`invoice-status ${invoice.payment_status}`}>{paymentStatusLabel(invoice.payment_status)}</span></td>
+            <td className="invoice-type-cell" onClick={(event) => event.stopPropagation()}><select aria-label={`Tipo pagamento fattura ${invoice.invoice_number}`} value={invoice.payment_type ?? ""} disabled={readOnly || pending} onChange={(event) => { const data = new FormData(); data.set("id", String(invoice.id)); data.set("payment_type", event.target.value); data.set("is_attention", String(invoice.is_attention)); run(updateSupplierInvoiceTracking, data, () => {}); }}><option value="">Non specificato</option>{Object.entries(INVOICE_PAYMENT_TYPES).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></td>
             <td className="invoice-note-cell">{invoiceNote(invoice) || "—"}</td>
+            <td className="invoice-attention-cell" onClick={(event) => event.stopPropagation()}><button type="button" className={`invoice-attention-toggle${invoice.is_attention ? " active" : ""}`} aria-label={invoice.is_attention ? "Rimuovi attenzione" : "Segna da attenzionare"} aria-pressed={invoice.is_attention} disabled={readOnly || pending} onClick={() => { const data = new FormData(); data.set("id", String(invoice.id)); data.set("payment_type", invoice.payment_type ?? ""); data.set("is_attention", String(!invoice.is_attention)); run(updateSupplierInvoiceTracking, data, () => {}); }}><Star size={16} fill={invoice.is_attention ? "currentColor" : "none"}/></button></td>
           </tr>)}</tbody>
         </table>
         {!filteredInvoices.length && <p className="expense-empty">Nessuna fattura corrisponde ai filtri selezionati.</p>}
